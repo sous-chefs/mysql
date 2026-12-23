@@ -18,9 +18,10 @@ module MysqlCookbook
   class SqlClient
     OPTIONS = %i(user password host port socket ssl_mode ssl_ca ssl_cert ssl_key).freeze
 
-    def initialize(connection, binary: '/usr/bin/mysql', options_dir: nil)
+    def initialize(connection, binary: '/usr/bin/mysql', options_dir: nil, timeout: 60)
       @connection = connection
       @binary = binary
+      @timeout = timeout
       @options_dir = options_dir
     end
 
@@ -63,7 +64,7 @@ module MysqlCookbook
         arguments = [@binary, "--defaults-file=#{file.path}", '--no-login-paths', '--batch', '--xml', '--binary-mode', '--skip-reconnect']
         arguments << "--database=#{database}" if database
         input = managed ? "SET SESSION sql_mode='NO_BACKSLASH_ESCAPES';\n#{sql}" : sql
-        command = Mixlib::ShellOut.new(*arguments, input: input, timeout: 60, environment: { 'MYSQL_PWD' => nil })
+        command = Mixlib::ShellOut.new(*arguments, input: input, timeout: @timeout, environment: { 'MYSQL_PWD' => nil })
         command.run_command
         unless command.exitstatus.zero?
           code = command.stderr[/\bERROR (\d+)/, 1]&.to_i

@@ -3,6 +3,8 @@
 provides :mysql_user
 unified_mode true
 
+use '_partial/_sql'
+
 property :username, String, name_property: true
 property :password, [String, MysqlCookbook::HashedPassword, nil], sensitive: true
 property :host, String, default: 'localhost', desired_state: false
@@ -15,9 +17,9 @@ property :require_x509, [true, false], default: false
 property :use_native_auth, [true, false], default: false
 property :ctrl_user, [String, nil], default: 'root', desired_state: false
 property :ctrl_password, [String, nil], sensitive: true, desired_state: false
-property :ctrl_host, [String, nil], default: 'localhost', desired_state: false
-property :ctrl_port, [Integer, nil], default: 3306, desired_state: false
-property :ctrl_socket, String, desired_state: false
+property :ctrl_host, [String, nil], desired_state: false
+property :ctrl_port, [Integer, nil], desired_state: false
+property :ctrl_socket, [String, nil], desired_state: false
 property :ssl_mode, String, desired_state: false
 property :ssl_ca, String, desired_state: false
 property :ssl_cert, String, desired_state: false
@@ -82,11 +84,11 @@ end
 
 action_class do
   def connection
-    { user: new_resource.ctrl_user, password: new_resource.ctrl_password, host: new_resource.ctrl_host, port: new_resource.ctrl_port, socket: new_resource.ctrl_socket, ssl_mode: new_resource.ssl_mode, ssl_ca: new_resource.ssl_ca, ssl_cert: new_resource.ssl_cert, ssl_key: new_resource.ssl_key }
+    { user: new_resource.ctrl_user, password: new_resource.ctrl_password, **new_resource.sql_endpoint(new_resource.ctrl_host, new_resource.ctrl_port, new_resource.ctrl_socket), ssl_mode: new_resource.ssl_mode, ssl_ca: new_resource.ssl_ca, ssl_cert: new_resource.ssl_cert, ssl_key: new_resource.ssl_key }
   end
 
   def client
-    @client ||= MysqlCookbook::SqlClient.new(connection)
+    @client ||= MysqlCookbook::SqlClient.new(connection, binary: new_resource.mysql_binary, timeout: new_resource.query_timeout)
   end
 
   def quote(value)
@@ -134,7 +136,7 @@ action_class do
       return current['authentication_string'] == expected.unpack1('H*').upcase
     end
     # Authenticate over the same operator-selected endpoint, never log the secret.
-    MysqlCookbook::SqlClient.new(connection.merge(user: new_resource.username, password: new_resource.password)).query('SELECT CURRENT_USER() AS account').first['account'] == "#{new_resource.username}@#{new_resource.host}"
+    MysqlCookbook::SqlClient.new(connection.merge(user: new_resource.username, password: new_resource.password), binary: new_resource.mysql_binary, timeout: new_resource.query_timeout).query('SELECT CURRENT_USER() AS account').first['account'] == "#{new_resource.username}@#{new_resource.host}"
   rescue MysqlCookbook::QueryError => error
     raise unless [1045, 3118].include?(error.error_code)
     false
