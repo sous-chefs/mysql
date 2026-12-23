@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 Standardise files with files in sous-chefs/repo-management
 Standardise files with files in sous-chefs/repo-management
 
+## [12.1.0](https://github.com/sous-chefs/mysql/compare/v12.0.0...v12.1.0) (2026-12-23)
+
+
+### Features
+
+* manage private MySQL snapshots and validate configuration before restart ([#759](https://github.com/sous-chefs/mysql/issues/759)) ([637a72a](https://github.com/sous-chefs/mysql/commit/637a72a0c01ee40ffb888fa93a8a2657ec68efd2))
+* **service:** configure MySQL readiness and per-instance systemd limits ([#756](https://github.com/sous-chefs/mysql/issues/756)) ([06d2ce6](https://github.com/sous-chefs/mysql/commit/06d2ce61e5d8e5c0cef4d052da7d6c6eb43afbd9))
+* support named SQL connections and guarded migrations with utf8mb4 defaults ([#757](https://github.com/sous-chefs/mysql/issues/757)) ([8a48b6a](https://github.com/sous-chefs/mysql/commit/8a48b6a2f1b932e38c3c0ff9af17b724ddb49e50))
+* support verified gzip backups and table exclusions ([#760](https://github.com/sous-chefs/mysql/issues/760)) ([623ba78](https://github.com/sous-chefs/mysql/commit/623ba7845988777bdf19ea7c91876ee39e3d327a))
+
 ## [12.0.0](https://github.com/sous-chefs/mysql/compare/v11.1.11...v12.0.0) (2026-11-12)
 
 
