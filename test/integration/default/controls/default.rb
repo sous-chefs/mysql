@@ -82,3 +82,11 @@ control 'mysql-instance' do
     its('stdout') { should eq "INSERT\nSELECT\n" }
   end
 end
+
+control 'mysql-snapshot' do
+  describe file('/var/backups/mysql-test/chef-mysql-application-20261223.sql') do
+    it { should be_file }
+    its('mode') { should cmp '0600' }
+    its('content') { should include 'CREATE TABLE `events`' }
+  end
+end

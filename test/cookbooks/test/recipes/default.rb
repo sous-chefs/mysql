@@ -104,3 +104,11 @@ mysql_client_config 'default-client-options' do
   options('client' => { 'user' => 'root', 'password' => "Fixture-only-'quote\\slash!", 'socket' => '/run/mysql-primary/mysqld.sock' })
   notifies :restart, 'mysql_service[primary]', :immediately
 end
+
+mysql_backup 'application' do
+  directory_path '/var/backups/mysql-test'
+  defaults_file '/root/mysql-integration.cnf'
+  dump_binary '/opt/mysql/bin/mysqldump' unless node['mysql_test']['installation'] == 'package'
+  snapshot_date '20261223'
+  retain 2
+end

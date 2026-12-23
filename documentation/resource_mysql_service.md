@@ -53,3 +53,7 @@ mysql_service 'reporting' do
   action [:create, :start]
 end
 ```
+
+Before a restart the service runs mysqld with the instance defaults file and
+`--validate-config` as the configured service account. A failed check stops the restart.
+Set `validate_before_restart false` for servers without validation support.

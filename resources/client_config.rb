@@ -21,8 +21,8 @@ unified_mode true
 
 use '_partial/_base'
 
-property :config_name, String, name_property: true, desired_state: false
-property :options, Hash, required: true, sensitive: true, desired_state: false
+property :config_name, String, name_property: true, regex: %r{\A[^/\\[:cntrl:]]+\z}, desired_state: false
+property :options, Hash, required: [:create], sensitive: true, desired_state: false
 property :owner, String, default: 'root', desired_state: false
 property :group, String, default: 'root', desired_state: false
 property :mode, String, default: '0600', desired_state: false
