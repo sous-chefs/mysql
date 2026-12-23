@@ -26,6 +26,7 @@ property :tmp_dir, String, desired_state: false
 property :mysqld_binary, String, default: '/usr/sbin/mysqld', desired_state: false
 property :mysql_binary, String, default: '/usr/bin/mysql', desired_state: false
 property :mysqladmin_binary, String, default: '/usr/bin/mysqladmin', desired_state: false
+property :validate_before_restart, [true, false], default: true, desired_state: false
 property :readiness_timeout, [Integer, Float], default: 60, desired_state: false,
                                                callbacks: { 'must be positive and finite' => proc { |v| v.finite? && v.positive? } }
 property :readiness_interval, [Integer, Float], default: 0.5, desired_state: false,
@@ -159,6 +160,10 @@ end
 
 [:start, :stop, :restart].each do |operation|
   action operation do
+    if operation == :restart && new_resource.validate_before_restart && !Chef::Config[:why_run]
+      shell_out!(new_resource.mysqld_binary, "--defaults-file=#{new_resource.etc_dir}/my.cnf", '--validate-config',
+                 user: new_resource.run_user, group: new_resource.run_group, sensitive: true)
+    end
     service new_resource.mysql_name do
       action operation
     end

@@ -29,6 +29,7 @@ Use your existing secret store; `secret_store` above represents your own integra
 - [mysql_client_config](documentation/resource_mysql_client_config.md)
 - [mysql_config](documentation/resource_mysql_config.md)
 - [mysql_database](documentation/resource_mysql_database.md)
+- [mysql_backup](documentation/resource_mysql_backup.md)
 - [mysql_user](documentation/resource_mysql_user.md)
 
 The installation aliases `mysql_client_installation`, `mysql_client_installation_package`, `mysql_server_installation` and `mysql_server_installation_package` remain available. Server installation supports `:install` and `:delete`; client installation supports `:create` and `:delete`.
