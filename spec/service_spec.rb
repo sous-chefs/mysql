@@ -73,10 +73,12 @@ describe 'mysql_service systemd units' do
   recipe do
     mysql_service 'reporting' do
       install_method 'none'
+      mysqld_binary '/opt/chefspec-fixture/bin/mysqld'
       systemd_overrides 'LimitNOFILE' => 131072
     end
     mysql_service 'other' do
       install_method 'none'
+      mysqld_binary '/opt/chefspec-fixture/bin/mysqld'
     end
   end
 
