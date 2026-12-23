@@ -27,3 +27,26 @@ for a consistent view and do not protect against concurrent schema changes.
 
 Set `dump_binary` to override /usr/bin/mysqldump or `timeout` to change the
 3600-second limit. Credentials belong in the options file.
+
+## Compressed backups and exclusions
+
+```ruby
+mysql_backup 'reports' do
+  directory_path '/var/backups/mysql/primary'
+  defaults_file '/root/mysql-primary.cnf'
+  gzip true
+  exclude_tables %w(cache sessions)
+  retain 7
+end
+```
+
+Set `gzip true` to stream the completed dump into a private `.sql.gz` file.
+Allow temporary space for both the SQL and compressed files. Chef reads the
+gzip stream to verify its integrity before publication and on later converges.
+A corrupt archive stops retention. This check does not test SQL restores.
+Retention applies independently to compressed and uncompressed snapshots.
+
+`exclude_tables` defaults to an empty list. Supply unqualified table names
+using letters, digits, underscores or hyphens. Each named table is omitted
+entirely, including its definition. Changing the list leaves an existing
+snapshot for the selected date and format untouched.
