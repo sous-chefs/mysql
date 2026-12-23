@@ -26,6 +26,12 @@ property :tmp_dir, String, desired_state: false
 property :mysqld_binary, String, default: '/usr/sbin/mysqld', desired_state: false
 property :mysql_binary, String, default: '/usr/bin/mysql', desired_state: false
 property :mysqladmin_binary, String, default: '/usr/bin/mysqladmin', desired_state: false
+property :readiness_timeout, [Integer, Float], default: 60, desired_state: false,
+                                               callbacks: { 'must be positive and finite' => proc { |v| v.finite? && v.positive? } }
+property :readiness_interval, [Integer, Float], default: 0.5, desired_state: false,
+                                                callbacks: { 'must be positive and finite' => proc { |v| v.finite? && v.positive? } }
+property :systemd_overrides, Hash, default: {}, desired_state: false,
+                                   callbacks: { 'must contain valid service directives' => proc { |values| MysqlCookbook::ServiceSettings.directives(values) } }
 property :apparmor_mode, String, equal_to: %w(enforce validate), default: 'enforce', desired_state: false
 
 def socket_file(*arguments)
@@ -143,7 +149,7 @@ action :create do
         Type: 'simple', User: new_resource.run_user, Group: new_resource.run_group,
         ExecStart: "#{new_resource.mysqld_binary} --defaults-file=#{new_resource.etc_dir}/my.cnf --upgrade=NONE",
         RuntimeDirectory: new_resource.run_dir.delete_prefix('/run/'), RuntimeDirectoryMode: '0750',
-        Restart: 'on-failure', TimeoutStartSec: '300', TimeoutStopSec: '300', LimitNOFILE: '65535'
+        Restart: 'on-failure', **MysqlCookbook::ServiceSettings.directives(new_resource.systemd_overrides)
       },
       Install: { WantedBy: 'multi-user.target' }
     )
@@ -158,14 +164,12 @@ end
     end
     unless operation == :stop
       ruby_block "#{new_resource.name} wait for MySQL readiness" do
-        block do
-          120.times do
-            break if mysql_ready?
-            sleep 0.5
+        block { raise 'MySQL did not become ready; inspect the instance error log' }
+        not_if do
+          MysqlCookbook::ServiceSettings.ready?(new_resource.readiness_timeout, new_resource.readiness_interval) do |limit|
+            mysql_ready?(limit)
           end
-          raise 'MySQL did not become ready; inspect the instance error log' unless mysql_ready?
         end
-        not_if { mysql_ready? }
       end
     end
   end
@@ -201,9 +205,11 @@ action_class do
     ['/sbin/apparmor_parser', *flags, '/etc/apparmor.d/usr.sbin.mysqld']
   end
 
-  def mysql_ready?
+  def mysql_ready?(limit)
     # mysqladmin ping returns success for a live server even when authentication is denied.
-    shell_out(new_resource.mysqladmin_binary, '--no-defaults', '--no-login-paths', '--protocol=socket', "--socket=#{new_resource.socket}", '--user=chef-readiness', '--connect-timeout=1', 'ping', timeout: 5).exitstatus.zero?
+    shell_out(new_resource.mysqladmin_binary, '--no-defaults', '--no-login-paths', '--protocol=socket', "--socket=#{new_resource.socket}", '--user=chef-readiness', '--connect-timeout=1', 'ping', timeout: limit).exitstatus == 0
+  rescue Mixlib::ShellOut::CommandTimeout
+    false
   end
 
   def installed_series_matches?

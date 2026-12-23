@@ -9,6 +9,9 @@ Manage an independent systemd MySQL instance. Actions: `:create` (default), `:st
 | `initial_root_password` | none | Required, non-empty sensitive secret for fresh bootstrap only |
 | `install_method` | `auto` | `auto`, `package` or `none` for caller-installed binaries |
 | `service_manager` | `auto` | `auto` or `systemd` |
+| `readiness_timeout` | `60` | Positive seconds to wait for readiness after start or restart, including probe time |
+| `readiness_interval` | `0.5` | Positive seconds between unsuccessful socket probes |
+| `systemd_overrides` | `{}` | Per-instance positive integer values for `LimitNOFILE`, `TimeoutStartSec` and `TimeoutStopSec` |
 | `apparmor_mode` | `enforce` | Load installed vendor policy; explicit `validate` only parses policy without loading it |
 | `run_user`, `run_group` | `mysql` | System account and group |
 | `package_name` | `mysql-community-server` | Caller-configured Oracle package repository |
@@ -34,3 +37,19 @@ For multiple instances, configure distinct classic ports, sockets and X Protocol
 Delete preserves data, logs, system accounts and packages. It refuses to remove configuration containing the configured data directory. Stop an existing vendor default instance before adopting its paths, and manage its credentials explicitly. See the README for AppArmor and SELinux requirements.
 
 The default AppArmor mode loads the installed vendor profile and fails real policy-load errors. `validate` is an explicit option for image builds or containers without a kernel policy interface; it writes and parses policy but provides no evidence of kernel confinement. Integration package fixtures use that mode and a fixture-local copy of the installed package binary so runner-global profiles do not apply to the nested test instance. Production binary/profile defaults remain unchanged.
+
+## Service timing
+
+The readiness check stops on the first successful ping. Its deadline is separate
+from systemd start and stop timeouts. Unspecified units keep a file descriptor
+limit of 65535 and start and stop timeouts of 300 seconds.
+
+```ruby
+mysql_service 'reporting' do
+  initial_root_password reporting_bootstrap_password
+  readiness_timeout 120
+  readiness_interval 1
+  systemd_overrides 'LimitNOFILE' => 131072, 'TimeoutStopSec' => 600
+  action [:create, :start]
+end
+```
