@@ -3,14 +3,17 @@
 provides :mysql_database
 unified_mode true
 
+use '_partial/_sql'
+
 property :database_name, String, name_property: true
-property :host, [String, nil], default: 'localhost', desired_state: false
-property :port, [Integer, nil], default: 3306, desired_state: false
+property :host, [String, nil], desired_state: false
+property :port, [Integer, nil], desired_state: false
 property :user, [String, nil], default: 'root', desired_state: false
 property :socket, [String, nil], desired_state: false
 property :password, [String, nil], sensitive: true, desired_state: false
 property :encoding, String, default: 'utf8'
-property :collation, String, default: 'utf8_general_ci'
+property :collation, String, default: lazy { encoding == 'utf8mb4' ? 'utf8mb4_general_ci' : 'utf8_general_ci' }
+property :skip_if_sql, String, sensitive: true, desired_state: false
 property :sql, String, sensitive: true
 property :instance, String, default: 'default'
 property :ssl_mode, String, desired_state: false
@@ -40,6 +43,8 @@ end
 
 action :query do
   raise ArgumentError, 'sql is required for action :query' unless new_resource.sql
+  next if new_resource.skip_if_sql && !client.query(new_resource.skip_if_sql, database: new_resource.database_name).empty?
+
   converge_by "Execute SQL in database #{new_resource.database_name}" do
     client.execute(new_resource.sql, database: new_resource.database_name)
   end
@@ -47,7 +52,7 @@ end
 
 action_class do
   def client
-    @client ||= MysqlCookbook::SqlClient.new({ host: new_resource.host, port: new_resource.port, user: new_resource.user, password: new_resource.password, socket: new_resource.socket, ssl_mode: new_resource.ssl_mode, ssl_ca: new_resource.ssl_ca, ssl_cert: new_resource.ssl_cert, ssl_key: new_resource.ssl_key })
+    @client ||= MysqlCookbook::SqlClient.new({ **new_resource.sql_endpoint(new_resource.host, new_resource.port, new_resource.socket), user: new_resource.user, password: new_resource.password, ssl_mode: new_resource.ssl_mode, ssl_ca: new_resource.ssl_ca, ssl_cert: new_resource.ssl_cert, ssl_key: new_resource.ssl_key }, binary: new_resource.mysql_binary, timeout: new_resource.query_timeout)
   end
 
   def quote(value)

@@ -20,6 +20,15 @@ describe MysqlCookbook::SqlClient do
     expect(::File).not_to exist(option_path)
   end
 
+  it 'passes a custom binary and timeout to the vendor client' do
+    expect(Mixlib::ShellOut).to receive(:new) do |*arguments, **options|
+      expect(arguments.first).to eq('/opt/bin/mysql')
+      expect(options.fetch(:timeout)).to eq(95)
+      double(run_command: nil, exitstatus: 0, stdout: '', stderr: '')
+    end
+    described_class.new({}, binary: '/opt/bin/mysql', timeout: 95).execute('SELECT 1')
+  end
+
   it 'redacts query errors and removes the private file after failure' do
     option_path = nil
     allow(Mixlib::ShellOut).to receive(:new) do |*arguments, **_options|

@@ -39,7 +39,7 @@ mysql_service 'secondary' do
 end
 
 mysql_database 'secondary_application' do
-  socket '/run/mysql-secondary/mysqld.sock'
+  local_instance 'secondary'
   password "Secondary-'quote\\slash!\nline"
   encoding 'utf8mb4'
   collation 'utf8mb4_0900_ai_ci'
@@ -50,15 +50,24 @@ mysql_client 'default' do
 end
 
 mysql_database 'application' do
-  socket '/run/mysql-primary/mysqld.sock'
+  local_instance 'primary'
   password "Fixture-only-'quote\\slash!"
   encoding 'utf8mb4'
-  collation 'utf8mb4_0900_ai_ci'
+end
+
+mysql_database 'application events migration' do
+  database_name 'application'
+  local_instance 'primary'
+  password "Fixture-only-'quote\\slash!"
+  query_timeout 90
+  skip_if_sql "SHOW TABLES LIKE 'events'"
+  sql 'CREATE TABLE events (id INT)'
+  action :query
 end
 
 mysql_user 'application' do
   password "Fixture-only-user-'quote\\slash!"
-  ctrl_socket '/run/mysql-primary/mysqld.sock'
+  local_instance 'primary'
   ctrl_password "Fixture-only-'quote\\slash!"
   action :create
 end

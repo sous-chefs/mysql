@@ -61,6 +61,10 @@ control 'mysql-instance' do
     its('owner') { should eq 'root' }
     its('mode') { should cmp '0700' }
   end
+  describe command('mysql --defaults-file=/root/mysql-integration.cnf --batch --skip-column-names -e "SELECT TABLE_COLLATION FROM information_schema.TABLES WHERE TABLE_SCHEMA=\'application\' AND TABLE_NAME=\'events\'"') do
+    its('exit_status') { should eq 0 }
+    its('stdout') { should eq "utf8mb4_general_ci\n" }
+  end
   describe command('mysql --defaults-file=/root/mysql-integration.cnf --batch --skip-column-names -e "SELECT VERSION()"') do
     its('exit_status') { should eq 0 }
     its('stdout') { should match(/^8\.4\./) }
